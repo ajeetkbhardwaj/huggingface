@@ -1,0 +1,105 @@
+{
+  "username": "ajeet9843",
+  "profile": "https://huggingface.co/ajeet9843",
+  "features": {
+    "repository": {
+      "description": "Upload and version model weights",
+      "endpoints": [
+        "POST /api/models",
+        "GET /api/models/{model_id}",
+        "DELETE /api/models/{model_id}"
+      ],
+      "artifacts": [
+        "model.safetensors",
+        "model.bin",
+        "config.json",
+        "tokenizer.*",
+        "README.md"
+      ],
+      "metadata": {
+        "pipeline_tag": "text-generation, fill-mask, etc.",
+        "library_name": "pytorch, tensorflow, transformers, etc.",
+        "tags": ["safetensors", "rlhf", "grpo", "trl", ...],
+        "license": "mit, apache-2.0, apache-2.0, etc.",
+        "downloads": "integer count",
+        "likes": "integer count"
+      }
+    },
+    "dataset": {
+      "description": "Upload and version your data",
+      "endpoints": [
+        "POST /api/datasets",
+        "GET /api/datasets/{dataset_id}",
+        "DELETE /api/datasets/{dataset_id}"
+      ],
+      "artifacts": [
+        "README.md",
+        "data/*.parquet, *.csv, *.json, etc.",
+        "config.yaml"
+      ],
+      "metadata": {
+        "tags": ["nlp", "vision", "multimodal", ...],
+        "language": "en, code, multilingual, etc.",
+        "license": "mit, apache-2.0, etc.",
+        "pipeline_tag": "automatic-speech-recognition, text-generation, etc."
+      }
+    },
+    "space": {
+      "description": "Build and host an AI app or demo",
+      "sdks": ["gradio", "streamlit", "docker"],
+      "endpoints": [
+        "GET /api/spaces/{username}/{repo_name}",
+        "POST /api/spaces",
+        "DELETE /api/spaces/{username}/{repo_name}"
+      ],
+      "files": [
+        "app.py",
+        "docker-compose.yml",
+        "Dockerfile",
+        "requirements.txt",
+        "*.md",
+        "src/*.py"
+      ],
+      "runtime": {
+        "hardware": ["cpu-basic", "cpu-premium, gpu-t4, gpu-a100, etc."],
+        "stage": ["QUEUED, READY, RUNNING, ERROR, SUSPENDED"],
+        "replicas": {"requested": "integer", "current": "integer"}
+      },
+      "domains": [
+        "{username}-{repo_name}.hf.space"
+      ]
+    },
+    "bucket": {
+      "description": "Large-scale object storage for AI",
+      "note": "Currently not directly exposed via public API for username ajeet9843; typically accessed via HF Transfer or HF API v2. Implementation pending."
+    },
+    "community": {
+      "collection": {
+        "description": "Collect and organize repos from the Hub",
+        "endpoints": [
+          "GET /api/users/{username}/collections",
+          "POST /api/collections",
+          "DELETE /api/collections/{collection_id}"
+        ],
+        "items": "Groupings of model/dataset/repo references with descriptions and tags."
+      },
+      "discussions": {
+        "note": "Community Q&A and discussions; not part of current archive scope."
+      }
+    },
+    "article": {
+      "pro": {
+        "description": "Write and publish a long-form article",
+        "status": "available for Pro users; not yet available for free tier",
+        "note": "May be integrated in future; archive currently focuses on models/datasets/spaces."
+      }
+    }
+  },
+  "last_updated": "2026-12-26",
+  "api_endpoints": {
+    "models": "https://huggingface.co/api/models?author=ajeet9843&limit=100",
+    "datasets": "https://huggingface.co/api/datasets?author=ajeet9843&limit=100",
+    "spaces": "https://huggingface.co/api/spaces?author=ajeet9843&limit=100",
+    "user_overview": "https://huggingface.co/api/users/ajeet9843/overview"
+  }
+}
