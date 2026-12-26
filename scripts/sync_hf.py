@@ -227,6 +227,7 @@ def generate_html(models, datasets, spaces, output_path, username=None):
         json_models_cards=json.dumps(models_cards),
         json_datasets_cards=json.dumps(datasets_cards),
         json_spaces_cards=json.dumps(spaces_cards),
+        synced_at=dt.datetime.utcnow().isoformat() + "Z"
     )
 
     # Ensure output directory exists
