@@ -20,7 +20,6 @@ from pathlib import Path
 import requests
 
 BASE = "https://huggingface.co/api"
-HF_USER = os.getenv("HF_USERNAME", "ajeet9843")
 
 
 def fetch_hf_json(url):
@@ -61,35 +60,17 @@ def fetch_hf_json(url):
     raise RuntimeError("HF request failed after retries: {}: {}".format(url, last_err))
 
 
-def fetch_hf_readme(repo_id):
-    """Fetch README content from a HuggingFace model/dataset space repo."""
-    # Try the /raw/main/README.md path
-    raw_url = "https://huggingface.co/{}/raw/main/README.md".format(repo_id)
-    try:
-        resp = requests.get(raw_url, timeout=(15, 90), headers={"Accept": "text/plain"})
-        if resp.status_code == 200:
-            return resp.text[:3000]  # truncate for display
-    except Exception:
-        pass
-    # Fallback: try .md at root
-    raw_url2 = "https://huggingface.co/{}/README.md".format(repo_id)
-    try:
-        resp = requests.get(raw_url2, timeout=(15, 90), headers={"Accept": "text/plain"})
-        if resp.status_code == 200:
-            return resp.text[:3000]
-    except Exception:
-        pass
-    return None
+def get_hf_username():
+    """Read HF_USERNAME from env, fallback to default."""
+    return os.getenv("HF_USERNAME", "ajeet9843")
 
 
 def normalize_model(m):
     """Normalise a model API response into a serialisable dict."""
     card_data = m.get("cardData") or {}
-    repo_id = m.get("id") or m.get("modelId")
-    readme = fetch_hf_readme(repo_id) or ""
     return {
-        "id": repo_id,
-        "title": card_data.get("model_name") or repo_id,
+        "id": m.get("id") or m.get("modelId"),
+        "title": card_data.get("model_name") or m.get("id", ""),
         "sdk": card_data.get("library_name") or m.get("library_name") or m.get("pipeline_tag") or "",
         "tags": m.get("tags") or [],
         "downloads": m.get("downloads", 0),
@@ -97,18 +78,15 @@ def normalize_model(m):
         "lastModified": m.get("lastModified"),
         "createdAt": m.get("createdAt"),
         "description": card_data.get("short_description") or "",
-        "readme": readme,
     }
 
 
 def normalize_dataset(d):
     """Normalise a dataset API response."""
     card_data = d.get("cardData") or {}
-    repo_id = d.get("id")
-    readme = fetch_hf_readme(repo_id) or ""
     return {
-        "id": repo_id,
-        "title": card_data.get("name") or (d.get("id") or ""),
+        "id": d.get("id"),
+        "title": card_data.get("name") or d.get("id", ""),
         "tags": d.get("tags") or [],
         "pipeline_tag": d.get("pipeline_tag") or "",
         "downloads": d.get("downloads", 0),
@@ -116,7 +94,6 @@ def normalize_dataset(d):
         "lastModified": d.get("lastModified"),
         "createdAt": d.get("createdAt"),
         "description": card_data.get("short_description") or "",
-        "readme": readme,
     }
 
 
@@ -126,10 +103,8 @@ def normalize_space(s):
     runtime = s.get("runtime") or {}
     domains = runtime.get("domains") or []
     domain = domains[0].get("domain") if domains else ""
-    repo_id = s.get("id")
-    readme = fetch_hf_readme(repo_id) or ""
     return {
-        "id": repo_id,
+        "id": s.get("id"),
         "title": card_data.get("title") or s.get("id", ""),
         "sdk": card_data.get("sdk") or s.get("sdk") or "",
         "sdk_version": card_data.get("sdk_version") or "",
@@ -140,15 +115,16 @@ def normalize_space(s):
         "short_description": card_data.get("short_description") or "",
         "runtime_stage": runtime.get("stage", ""),
         "domain": domain,
-        "readme": readme,
     }
 
 
-def generate_html(models, datasets, spaces, output_path, username=HF_USER):
+def generate_html(models, datasets, spaces, output_path, username=None):
     """Generate the index.html page with grids and search support.
 
     Returns the search_index list for client-side use.
     """
+    if username is None:
+        username = get_hf_username()
     models_cards = [normalize_model(m) for m in (models or [])]
     datasets_cards = [normalize_dataset(d) for d in (datasets or [])]
     spaces_cards = [normalize_space(sp) for sp in (spaces or [])]
@@ -174,35 +150,19 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
     # Build card HTML items
     model_items_lines = []
     for m in models_cards:
-        # Truncate description for the card preview
-        desc_preview = m.get("description", "")[:80]
-        readme_badge = ""
-        if m.get("readme"):
-            readme_badge = '<span class="tag-light" title="README available">📄</span>'
-        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
-            m["id"], m["title"], m.get("sdk", ""), readme_badge, desc_preview)
+        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2}</div><p>{3}…</p></div>'.format(m["id"], m["title"], m.get("sdk", ""), m.get("description", "")[:120])
         model_items_lines.append(item)
     model_items = "".join(model_items_lines)
 
     dataset_items_lines = []
     for d in datasets_cards:
-        desc_preview = d.get("description", "")[:80]
-        readme_badge = ""
-        if d.get("readme"):
-            readme_badge = '<span class="tag-light" title="README available">📄</span>'
-        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
-            d["id"], d["title"], ", ".join(d.get("tags", [])[:3]), readme_badge, desc_preview)
+        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2}</div><p>{3}…</p></div>'.format(d["id"], d["title"], ", ".join(d.get("tags", [])[:3]), d.get("description", "")[:120])
         dataset_items_lines.append(item)
     dataset_items = "".join(dataset_items_lines)
 
     space_items_lines = []
     for sp in spaces_cards:
-        desc_preview = sp.get("short_description", "")[:80]
-        readme_badge = ""
-        if sp.get("readme"):
-            readme_badge = '<span class="tag-light" title="README available">📄</span>'
-        item = '<div class="entry"><h3><a href="https://hf.space/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
-            sp.get("domain", ""), sp["title"], sp.get("sdk", ""), readme_badge, desc_preview)
+        item = '<div class="entry"><h3><a href="https://hf.space/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(sp.get("domain", ""), sp["title"], sp.get("sdk", ""), sp.get("runtime_stage", ""), sp.get("short_description", "")[:120])
         space_items_lines.append(item)
     space_items = "".join(space_items_lines)
 
@@ -255,6 +215,7 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
         json_spaces_cards=json.dumps(spaces_cards),
     )
 
+    # Ensure output directory exists
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")
     return search_index
@@ -262,11 +223,15 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Synchronise Hugging Face models/datasets/spaces into static archive")
-    parser.add_argument("--username", default=HF_USER, help="HF username to synchronise")
+    parser.add_argument("--username", default=None, help="HF username to synchronise")
     parser.add_argument("--baseurl", default="/huggingface", help="Base URL for the site")
     parser.add_argument("--dry-run", action="store_true", help="Only print what would be fetched, don't write files")
     args = parser.parse_args(argv)
     username = args.username
+
+    # Use env var or default
+    if not username:
+        username = get_hf_username()
 
     models_url = "{}/models?author={}&limit=100".format(BASE, username)
     datasets_url = "{}/datasets?author={}&limit=100".format(BASE, username)
@@ -288,11 +253,15 @@ def main(argv=None):
         print("\nDry-run: would generate html with {} models, {} datasets, {} spaces".format(len(models), len(datasets), len(spaces)))
         return 0
 
-    output_path = Path("/Users/ajeetkumar/Developer/OfficialSites/huggingface/index.html")
+    # Resolve paths relative to script location
+    script_dir = Path(__file__).resolve().parent
+    root = script_dir.parent
+    output_path = root / "index.html"
+
     search_index = generate_html(models, datasets, spaces, output_path, username)
     print("Generated {}".format(output_path))
 
-    data_dir = Path("/Users/ajeetkumar/Developer/OfficialSites/huggingface/_data")
+    data_dir = root / "_data"
     data_dir.mkdir(exist_ok=True)
     (data_dir / "hf-search-index.json").write_text(json.dumps(search_index, indent=2), encoding="utf-8")
     print("Wrote {}".format(data_dir / "hf-search-index.json"))
