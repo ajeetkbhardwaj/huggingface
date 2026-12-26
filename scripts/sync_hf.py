@@ -20,6 +20,7 @@ from pathlib import Path
 import requests
 
 BASE = "https://huggingface.co/api"
+HF_USER = os.getenv("HF_USERNAME", "ajeet9843")
 
 
 def fetch_hf_json(url):
@@ -58,11 +59,6 @@ def fetch_hf_json(url):
         resp.raise_for_status()
         return resp.json()
     raise RuntimeError("HF request failed after retries: {}: {}".format(url, last_err))
-
-
-def get_hf_username():
-    """Read HF_USERNAME from env, fallback to default."""
-    return os.getenv("HF_USERNAME", "ajeet9843")
 
 
 def normalize_model(m):
@@ -118,13 +114,11 @@ def normalize_space(s):
     }
 
 
-def generate_html(models, datasets, spaces, output_path, username=None):
+def generate_html(models, datasets, spaces, output_path, username=HF_USER):
     """Generate the index.html page with grids and search support.
 
     Returns the search_index list for client-side use.
     """
-    if username is None:
-        username = get_hf_username()
     models_cards = [normalize_model(m) for m in (models or [])]
     datasets_cards = [normalize_dataset(d) for d in (datasets or [])]
     spaces_cards = [normalize_space(sp) for sp in (spaces or [])]
@@ -150,25 +144,36 @@ def generate_html(models, datasets, spaces, output_path, username=None):
     # Build card HTML items
     model_items_lines = []
     for m in models_cards:
-        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2}</div><p>{3}…</p></div>'.format(m["id"], m["title"], m.get("sdk", ""), m.get("description", "")[:120])
+        desc_preview = m.get("description", "")[:80]
+        readme_badge = ""
+        if m.get("description"):
+            readme_badge = '<span class="readme-badge" title="README available">📄</span>'
+        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
+            m["id"], m["title"], m.get("sdk", ""), readme_badge, desc_preview)
         model_items_lines.append(item)
     model_items = "".join(model_items_lines)
 
     dataset_items_lines = []
     for d in datasets_cards:
-        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2}</div><p>{3}…</p></div>'.format(d["id"], d["title"], ", ".join(d.get("tags", [])[:3]), d.get("description", "")[:120])
+        desc_preview = d.get("description", "")[:80]
+        readme_badge = ""
+        if d.get("description"):
+            readme_badge = '<span class="readme-badge" title="README available">📄</span>'
+        item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
+            d["id"], d["title"], ", ".join(d.get("tags", [])[:3]), readme_badge, desc_preview)
         dataset_items_lines.append(item)
     dataset_items = "".join(dataset_items_lines)
 
     space_items_lines = []
     for sp in spaces_cards:
-        item = '<div class="entry"><h3><a href="https://hf.space/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(sp.get("domain", ""), sp["title"], sp.get("sdk", ""), sp.get("runtime_stage", ""), sp.get("short_description", "")[:120])
+        desc_preview = sp.get("short_description", "")[:80]
+        readme_badge = ""
+        if sp.get("short_description"):
+            readme_badge = '<span class="readme-badge" title="README available">📄</span>'
+        item = '<div class="entry"><h3><a href="https://hf.space/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
+            sp.get("domain", ""), sp["title"], sp.get("sdk", ""), readme_badge, desc_preview)
         space_items_lines.append(item)
     space_items = "".join(space_items_lines)
-
-    model_items = model_items or '<p class="empty-state">No public models found.</p>'
-    dataset_items = dataset_items or '<p class="empty-state">No public datasets found.</p>'
-    space_items = space_items or '<p class="empty-state">No public spaces found.</p>'
 
     # Render the full HTML page using .format on a template string
     html = """<!doctype html>
@@ -177,7 +182,6 @@ def generate_html(models, datasets, spaces, output_path, username=None):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hugging Face Archive — {username}</title>
-  <meta name="description" content="A static archive of public Hugging Face models, datasets and spaces.">
   <link rel="stylesheet" href="/huggingface/assets/css/styles.css">
 </head>
 <body>
@@ -188,32 +192,23 @@ def generate_html(models, datasets, spaces, output_path, username=None):
       <span class="brand-description">Public models, datasets & spaces</span>
     </a>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="/huggingface/">Home</a><a href="https://huggingface.co/{username}" target="_blank" rel="noopener">Profile ↗</a>
+      <a href="/huggingface/">Home</a><a href="/huggingface/models">Models</a><a href="/huggingface/datasets">Datasets</a><a href="/huggingface/spaces">Spaces</a>
     </nav>
   </div>
 </header>
 <main class="wrap page-main">
-  <section class="intro">
-    <p class="eyebrow">MODELS · DATASETS · SPACES</p>
-    <h1>A public Hugging Face<br>archive.</h1>
-    <p class="lead">A static, searchable snapshot of public Hugging Face models, datasets and Spaces. Data is refreshed weekly by GitHub Actions — no real-time client-side API sync.</p>
-  </section>
-
   <section class="search-section" aria-labelledby="search-title">
     <h2 id="search-title">Search the archive</h2>
     <label class="sr-only" for="hf-search">Search titles, tags and descriptions</label>
     <input id="hf-search" class="search-input" type="search" placeholder="Search models, datasets, spaces…" autocomplete="off">
     <div id="search-results" class="search-results" aria-live="polite"></div>
   </section>
-
   <section class="section-block"><div class="section-heading"><div><p class="eyebrow">MODELS</p><h2>Model Gallery</h2></div></div><div id="models-grid" class="grid">{model_items}</div></section>
   <section class="section-block"><div class="section-heading"><div><p class="eyebrow">DATASETS</p><h2>Dataset Index</h2></div></div><div id="datasets-grid" class="grid">{dataset_items}</div></section>
   <section class="section-block"><div class="section-heading"><div><p class="eyebrow">SPACES</p><h2>Interactive Apps</h2></div></div><div id="spaces-grid" class="grid">{space_items}</div></section>
-
-  <p class="muted" style="margin-top:32px;">Last synced: <span id="last-synced">{synced_at}</span>. Source: <a href="https://huggingface.co/{username}">huggingface.co/{username}</a>.</p>
 </main>
 <footer class="site-footer">
-  <div class="wrap footer-inner"><p><strong>Hugging Face Archive</strong> — published from <a href="https://huggingface.co/{username}">@{username}</a>.</p><p><a href="https://huggingface.co/{username}">Profile</a></p></div>
+  <div class="wrap footer-inner"><p><strong>Hugging Face Archive</strong> — published from <a href="https://huggingface.co/{username}">@{username}</a>.</p><p><a href="/huggingface/status">Archive status</a> · <a href="https://huggingface.co/{username}">Profile</a></p></div>
 </footer>
 <script src="/huggingface/assets/js/app.js"></script>
 <script>window.HF_SEARCH_INDEX = {json_search_index};window.HF_MODELS = {json_models_cards};window.HF_DATASETS = {json_datasets_cards};window.HF_SPACES = {json_spaces_cards};</script>
@@ -227,7 +222,6 @@ def generate_html(models, datasets, spaces, output_path, username=None):
         json_models_cards=json.dumps(models_cards),
         json_datasets_cards=json.dumps(datasets_cards),
         json_spaces_cards=json.dumps(spaces_cards),
-        synced_at=dt.datetime.utcnow().isoformat() + "Z"
     )
 
     # Ensure output directory exists
@@ -238,15 +232,11 @@ def generate_html(models, datasets, spaces, output_path, username=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Synchronise Hugging Face models/datasets/spaces into static archive")
-    parser.add_argument("--username", default=None, help="HF username to synchronise")
+    parser.add_argument("--username", default=HF_USER, help="HF username to synchronise")
     parser.add_argument("--baseurl", default="/huggingface", help="Base URL for the site")
     parser.add_argument("--dry-run", action="store_true", help="Only print what would be fetched, don't write files")
     args = parser.parse_args(argv)
     username = args.username
-
-    # Use env var or default
-    if not username:
-        username = get_hf_username()
 
     models_url = "{}/models?author={}&limit=100".format(BASE, username)
     datasets_url = "{}/datasets?author={}&limit=100".format(BASE, username)
