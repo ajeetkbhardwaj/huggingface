@@ -146,7 +146,7 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
     for m in models_cards:
         desc_preview = m.get("description", "")[:80]
         readme_badge = ""
-        if m.get("description"):
+        if True:
             readme_badge = '<span class="readme-badge" title="README available">📄</span>'
         item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
             m["id"], m["title"], m.get("sdk", ""), readme_badge, desc_preview)
@@ -157,7 +157,7 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
     for d in datasets_cards:
         desc_preview = d.get("description", "")[:80]
         readme_badge = ""
-        if d.get("description"):
+        if True:
             readme_badge = '<span class="readme-badge" title="README available">📄</span>'
         item = '<div class="entry"><h3><a href="https://huggingface.co/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
             d["id"], d["title"], ", ".join(d.get("tags", [])[:3]), readme_badge, desc_preview)
@@ -168,7 +168,7 @@ def generate_html(models, datasets, spaces, output_path, username=HF_USER):
     for sp in spaces_cards:
         desc_preview = sp.get("short_description", "")[:80]
         readme_badge = ""
-        if sp.get("short_description"):
+        if True:
             readme_badge = '<span class="readme-badge" title="README available">📄</span>'
         item = '<div class="entry"><h3><a href="https://hf.space/{0}" target="_blank">{1}</a></h3><div class="muted">{2} {3}</div><p>{4}…</p></div>'.format(
             sp.get("domain", ""), sp["title"], sp.get("sdk", ""), readme_badge, desc_preview)
