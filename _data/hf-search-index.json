@@ -1,0 +1,44 @@
+[
+  {
+    "type": "model",
+    "id": "ajeet9843/phi3-mini-en-hi-adapter",
+    "title": "ajeet9843/phi3-mini-en-hi-adapter",
+    "text": "transformers  transformers safetensors generated_from_trainer trl sft base_model:microsoft/phi-3-mini-4k-instruct base_model:finetune:microsoft/phi-3-mini-4k-instruct endpoints_compatible region:us"
+  },
+  {
+    "type": "model",
+    "id": "ajeet9843/bert-pretrained-edu",
+    "title": "ajeet9843/bert-pretrained-edu",
+    "text": "pytorch  pytorch bert masked-language-modeling pretraining nlp streaming ddp fill-mask en dataset:huggingfacefw/fineweb-edu license:apache-2.0 region:us"
+  },
+  {
+    "type": "model",
+    "id": "ajeet9843/qwen2.5-0.5b-hh-rlhf",
+    "title": "ajeet9843/qwen2.5-0.5b-hh-rlhf",
+    "text": "  safetensors trl rlhf grpo qwen2.5 post-training dataset:trl-lib/hh-rlhf-helpful-base base_model:qwen/qwen2.5-0.5b-instruct base_model:finetune:qwen/qwen2.5-0.5b-instruct license:mit region:us"
+  },
+  {
+    "type": "model",
+    "id": "ajeet9843/qwen2.5-0.5b-hh-rlhf-rm",
+    "title": "ajeet9843/qwen2.5-0.5b-hh-rlhf-rm",
+    "text": "  safetensors qwen2 trl reward-model rlhf qwen2.5 dataset:trl-lib/hh-rlhf-helpful-base base_model:qwen/qwen2.5-0.5b-instruct base_model:finetune:qwen/qwen2.5-0.5b-instruct license:mit region:us"
+  },
+  {
+    "type": "space",
+    "id": "ajeet9843/mcp-sentiment",
+    "title": "ajeet9843/mcp-sentiment",
+    "text": "gradio  gradio mcp-server region:us"
+  },
+  {
+    "type": "space",
+    "id": "ajeet9843/NextQuest.ai",
+    "title": "ajeet9843/NextQuest.ai",
+    "text": "streamlit  streamlit region:us"
+  },
+  {
+    "type": "space",
+    "id": "ajeet9843/demand-and-inventory-optimization",
+    "title": "ajeet9843/demand-and-inventory-optimization",
+    "text": "docker  docker region:us"
+  }
+]
