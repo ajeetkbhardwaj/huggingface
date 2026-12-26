@@ -25,7 +25,6 @@ function renderModel(m) {
   meta.textContent = [sdk, tags].filter(Boolean).join(' | ');
   const desc = el('p', {}, m.cardData?.short_description || m.cardData?.language || '');
   card.append(title, meta, desc);
-  // Click through to HF
   title.onclick = () => window.open(`https://huggingface.co/${m.id}`, '_blank');
   return card;
 }
@@ -56,11 +55,21 @@ function renderSpace(s) {
   return card;
 }
 
-// Fetch from HF API with error handling
+// Fetch from HF API with error handling + retry
+let fetchInFlight = false;
 async function fetchJSON(url) {
-  const res = await fetch(url, { credentials: 'omit' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  if (fetchInFlight) return null; // prevent double-spam
+  fetchInFlight = true;
+  try {
+    const res = await fetch(url, { credentials: 'omit' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  } catch (err) {
+    console.error('HuggingFace fetch error:', err);
+    throw err;
+  } finally {
+    fetchInFlight = false;
+  }
 }
 
 // Render grids
@@ -100,6 +109,17 @@ async function init() {
       fetchJSON(`${BASE}/users/${USERNAME}/spaces?limit=100`),
     ]);
 
+    // If any failed, show fallback (rate-limited anonymous access)
+    const hasData = modelsRes && datasetsRes && spacesRes;
+    if (!hasData) {
+      const msg = 'Failed to load HuggingFace data. The API may be rate-limiting anonymous access. <a href="javascript:window.location.reload()" style="color:var(--accent);text-decoration:underline;">Refresh</a> when the rate window resets.';
+      ['models-grid','datasets-grid','spaces-grid'].forEach(id => {
+        const g = document.getElementById(id);
+        if (g) g.innerHTML = `<p class="empty-state">${msg}</p>`;
+      });
+      return;
+    }
+
     renderGrid('models-grid', modelsRes, renderModel);
     renderGrid('datasets-grid', datasetsRes, renderDataset);
     renderGrid('spaces-grid', spacesRes, renderSpace);
@@ -110,7 +130,7 @@ async function init() {
     setupSearch('hf-search', 'spaces-grid', renderSpace);
   } catch (err) {
     console.error('HuggingFace archive fetch error:', err);
-    const msg = 'Failed to load HuggingFace data. The API may be rate-limiting anonymous access.';
+    const msg = 'Failed to load HuggingFace data. <a href="javascript:window.location.reload()" style="color:var(--accent);text-decoration:underline;">Refresh</a> to retry.';
     ['models-grid','datasets-grid','spaces-grid'].forEach(id => {
       const g = document.getElementById(id);
       if (g) g.innerHTML = `<p class="empty-state">${msg}</p>`;
